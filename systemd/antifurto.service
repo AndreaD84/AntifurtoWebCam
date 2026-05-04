@@ -1,0 +1,15 @@
+[Unit]
+Description=Antifurto WebCam motion bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/AntifurtoWebCam
+ExecStart=/home/pi/AntifurtoWebCam/.venv/bin/python /home/pi/AntifurtoWebCam/main.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
