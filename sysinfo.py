@@ -23,6 +23,7 @@ def _read_meminfo_kb() -> tuple[int | None, int | None]:
 
 
 def _cpu_temp_celsius() -> float | None:
+    """Read SoC temperature from Linux sysfs (millidegrees); returns None if unavailable."""
     path = Path("/sys/class/thermal/thermal_zone0/temp")
     try:
         raw = int(path.read_text(encoding="utf-8").strip())
@@ -32,6 +33,7 @@ def _cpu_temp_celsius() -> float | None:
 
 
 def format_system_report() -> str:
+    """Return a multi-line status string for /sysinfo (loadavg, RAM, CPU temp where supported)."""
     lines: list[str] = ["🖥 System"]
 
     try:

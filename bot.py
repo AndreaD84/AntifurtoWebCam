@@ -10,6 +10,8 @@ from sysinfo import format_system_report
 
 
 class BotState:
+    """Shared Telegram bot state and wiring for manual /clip capture (filled by main)."""
+
     def __init__(
         self,
         allowed_chat_id: int,
@@ -18,6 +20,7 @@ class BotState:
         manual_clip_seconds: float = 5.0,
         target_fps: int = 15,
     ) -> None:
+        """Initialize group id, arm/disarm hooks, manual clip timing, and placeholders for cam/queue (set in main)."""
         self.allowed_chat_id = allowed_chat_id
         self.armed = False
         self.on_armed = on_armed
@@ -35,6 +38,7 @@ class BotState:
 
 
 def _allowed(state: BotState, update: Update) -> bool:
+    """True if the update comes from the configured group (or any chat when id is unset)."""
     chat = update.effective_chat
     if chat is None:
         return False
@@ -44,9 +48,11 @@ def _allowed(state: BotState, update: Update) -> bool:
 
 
 def build_application(token: str, state: BotState) -> Application:
+    """Create the Telegram app and register /on, /off, /status, /sysinfo, /clip command handlers."""
     app = Application.builder().token(token).build()
 
     async def on_cmd(update: Update, _ctx: ContextTypes.DEFAULT_TYPE) -> None:
+        """Arm the alarm and invoke on_armed when transitioning from disarmed to armed."""
         if not _allowed(state, update):
             return
         was = state.armed
@@ -58,6 +64,7 @@ def build_application(token: str, state: BotState) -> Application:
         )
 
     async def off_cmd(update: Update, _ctx: ContextTypes.DEFAULT_TYPE) -> None:
+        """Disarm the alarm and invoke on_disarmed when transitioning from armed to disarmed."""
         if not _allowed(state, update):
             return
         was = state.armed
@@ -69,16 +76,19 @@ def build_application(token: str, state: BotState) -> Application:
         )
 
     async def status_cmd(update: Update, _ctx: ContextTypes.DEFAULT_TYPE) -> None:
+        """Reply with whether the alarm is currently armed or disarmed."""
         if not _allowed(state, update):
             return
         await update.effective_chat.send_message("🔒 ARMED" if state.armed else "🔓 DISARMED")
 
     async def sysinfo_cmd(update: Update, _ctx: ContextTypes.DEFAULT_TYPE) -> None:
+        """Send a short host report (load, RAM, SoC temp) when available (Linux-oriented)."""
         if not _allowed(state, update):
             return
         await update.effective_chat.send_message(format_system_report())
 
     async def clip_cmd(update: Update, _ctx: ContextTypes.DEFAULT_TYPE) -> None:
+        """Request a fixed-length manual recording; main's consumer collects frames then sends the clip."""
         if not _allowed(state, update):
             return
         chat = update.effective_chat

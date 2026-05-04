@@ -11,7 +11,7 @@ log = logging.getLogger(__name__)
 
 
 class CameraProducer:
-    """Read frames in a worker thread, deliver the latest one to an asyncio.Queue."""
+    """Read frames in a worker thread and push (timestamp, frame) pairs to an asyncio queue."""
 
     def __init__(
         self,
@@ -22,6 +22,7 @@ class CameraProducer:
         loop: asyncio.AbstractEventLoop,
         queue: asyncio.Queue,
     ) -> None:
+        """index: OpenCV camera device; queue receives latest frame only (drops if full)."""
         self.index = index
         self.width = width
         self.height = height
@@ -32,6 +33,7 @@ class CameraProducer:
         self._thread: threading.Thread | None = None
 
     def start(self) -> None:
+        """Start the background capture thread if it is not already running."""
         if self._thread is not None and self._thread.is_alive():
             return
         self._stop.clear()
@@ -39,12 +41,14 @@ class CameraProducer:
         self._thread.start()
 
     def stop(self) -> None:
+        """Signal the capture thread to exit and wait briefly for it to finish."""
         self._stop.set()
         if self._thread is not None:
             self._thread.join(timeout=2)
             self._thread = None
 
     def _run(self) -> None:
+        """Open the camera and loop: read frames at target_fps and schedule _enqueue on the asyncio loop."""
         cap = cv2.VideoCapture(self.index)
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.height)
@@ -69,6 +73,7 @@ class CameraProducer:
             cap.release()
 
     def _enqueue(self, ts: float, frame) -> None:
+        """Put one frame on the queue from the event loop thread; drop oldest if the queue is full."""
         if self.queue.full():
             try:
                 self.queue.get_nowait()

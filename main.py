@@ -30,6 +30,7 @@ async def _finish_manual_clip(
     size: tuple[int, int],
     temp_cam: bool,
 ) -> None:
+    """Encode and send a /clip recording; stop the camera again if it was started only for this clip."""
     try:
         await _process_event(
             settings,
@@ -60,6 +61,7 @@ async def consumer_loop(
     app,
     cam: CameraProducer,
 ) -> None:
+    """Process frames from the camera queue: motion-based clips when armed, manual /clip when requested."""
     fps = settings.target_fps
     pre_n = max(1, int(settings.pre_motion_seconds * fps))
     post_n = max(1, int(settings.post_motion_seconds * fps))
@@ -160,6 +162,7 @@ async def _process_event(
     size: tuple[int, int],
     caption: str = "Motion detected",
 ) -> None:
+    """Write frames to an MP4, optionally transcode for Telegram, send to the group, then delete temp files."""
     if state.allowed_chat_id == 0:
         log.warning("ALLOWED_CHAT_ID not configured; skipping send")
         return
@@ -202,6 +205,7 @@ async def _process_event(
 
 
 async def main() -> None:
+    """Load settings, start the Telegram bot, and run the frame consumer until interrupted."""
     settings = load_settings()
     queue: asyncio.Queue = asyncio.Queue(maxsize=1)
     cam = CameraProducer(
@@ -214,10 +218,12 @@ async def main() -> None:
     )
 
     async def on_armed() -> None:
+        """Start capturing from the webcam when the user arms the alarm via /on."""
         cam.start()
         log.info("Camera started (armed)")
 
     async def on_disarmed() -> None:
+        """Stop the camera and push a sentinel so the consumer clears motion/manual state."""
         cam.stop()
         try:
             queue.put_nowait((time.monotonic(), None))

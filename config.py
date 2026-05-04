@@ -9,15 +9,18 @@ load_dotenv()
 
 
 def _int(name: str, default: int) -> int:
+    """Parse os.getenv(name) as int; use str(default) when the variable is unset."""
     return int(os.getenv(name, str(default)))
 
 
 def _float(name: str, default: float) -> float:
+    """Parse os.getenv(name) as float; use str(default) when the variable is unset."""
     return float(os.getenv(name, str(default)))
 
 
 @dataclass(frozen=True)
 class Settings:
+    """Runtime configuration loaded from the environment (.env via load_dotenv in this module)."""
     bot_token: str
     allowed_chat_id: int
     camera_index: int
@@ -34,6 +37,7 @@ class Settings:
 
 
 def load_settings() -> Settings:
+    """Build Settings from environment variables; raises if BOT_TOKEN is missing."""
     token = os.getenv("BOT_TOKEN")
     if not token:
         raise RuntimeError("BOT_TOKEN missing in .env")

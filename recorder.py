@@ -11,6 +11,7 @@ import cv2
 
 
 async def write_clip(frames: Iterable, fps: int, size: tuple[int, int], video_dir: str) -> str:
+    """Encode BGR frames to a timestamped MP4 under video_dir (blocking work runs in a thread)."""
     os.makedirs(video_dir, exist_ok=True)
     name = datetime.now().strftime("motion_%Y%m%d_%H%M%S.mp4")
     path = os.path.join(video_dir, name)
@@ -18,6 +19,7 @@ async def write_clip(frames: Iterable, fps: int, size: tuple[int, int], video_di
 
 
 def _write_sync(frames, fps: int, size: tuple[int, int], path: str) -> str:
+    """Synchronous OpenCV VideoWriter path used by write_clip."""
     fourcc = cv2.VideoWriter_fourcc(*"mp4v")
     writer = cv2.VideoWriter(path, fourcc, float(fps), size)
     if not writer.isOpened():
@@ -36,6 +38,7 @@ async def ensure_telegram_compatible(path: str) -> str:
 
 
 def _ensure_telegram_compatible_sync(path: str) -> str:
+    """If ffmpeg exists, produce an H.264/yuv420p MP4 suitable for Telegram; otherwise return path."""
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
         return path
