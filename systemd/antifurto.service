@@ -5,9 +5,9 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=pi
-WorkingDirectory=/home/pi/AntifurtoWebCam
-ExecStart=/home/pi/AntifurtoWebCam/.venv/bin/python /home/pi/AntifurtoWebCam/main.py
+User=admin
+WorkingDirectory=/home/admin/AntifurtoWebCam
+ExecStart=/home/admin/AntifurtoWebCam/.venv/bin/python /home/admin/AntifurtoWebCam/main.py
 Restart=on-failure
 RestartSec=5
 
