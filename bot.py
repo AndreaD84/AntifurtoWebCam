@@ -39,7 +39,7 @@ def build_application(token: str, state: BotState) -> Application:
         if not was and state.on_armed is not None:
             await state.on_armed()
         await update.effective_chat.send_message(
-            "Motion detection is now ON" if not was else "Already armed"
+            "🔒 Alarm ARMED" if not was else "⚠️ Alarm ALREADY ARMED"
         )
 
     async def off_cmd(update: Update, _ctx: ContextTypes.DEFAULT_TYPE) -> None:
@@ -50,13 +50,13 @@ def build_application(token: str, state: BotState) -> Application:
         if was and state.on_disarmed is not None:
             await state.on_disarmed()
         await update.effective_chat.send_message(
-            "Motion detection is now OFF" if was else "Already disarmed"
+            "🔓 Alarm DISARMED" if was else "ℹ️ Alarm ALREADY DISARMED"
         )
 
     async def status_cmd(update: Update, _ctx: ContextTypes.DEFAULT_TYPE) -> None:
         if not _allowed(state, update):
             return
-        await update.effective_chat.send_message("Armed" if state.armed else "Disarmed")
+        await update.effective_chat.send_message("🔒 ARMED" if state.armed else "🔓 DISARMED")
 
     async def chatid_cmd(update: Update, _ctx: ContextTypes.DEFAULT_TYPE) -> None:
         await update.effective_chat.send_message(f"chat id: {update.effective_chat.id}")

@@ -47,6 +47,6 @@ def load_settings() -> Settings:
         post_motion_seconds=_float("POST_MOTION_SECONDS", 7.0),
         motion_min_area=_int("MOTION_MIN_AREA", 2500),
         motion_threshold=_int("MOTION_THRESHOLD", 25),
-        cooldown_seconds=_float("COOLDOWN_SECONDS", 30.0),
+        cooldown_seconds=_float("COOLDOWN_SECONDS", 5.0),
         video_dir=os.getenv("VIDEO_DIR", "./clips"),
     )

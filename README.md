@@ -53,4 +53,5 @@ sudo journalctl -u antifurto -f
 
 - Try `CAMERA_INDEX=1` if the wrong device opens.
 - Lower `MOTION_MIN_AREA` for higher sensitivity.
+- Set `COOLDOWN_SECONDS=5` for a balanced retrigger delay (use `0` for every event).
 - If OpenCV cannot open the camera on Windows, try `CAMERA_INDEX=0` with no other app using the webcam.
