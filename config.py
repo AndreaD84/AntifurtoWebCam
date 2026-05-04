@@ -29,6 +29,7 @@ class Settings:
     motion_min_area: int
     motion_threshold: int
     cooldown_seconds: float
+    manual_clip_seconds: float
     video_dir: str
 
 
@@ -48,5 +49,6 @@ def load_settings() -> Settings:
         motion_min_area=_int("MOTION_MIN_AREA", 2500),
         motion_threshold=_int("MOTION_THRESHOLD", 25),
         cooldown_seconds=_float("COOLDOWN_SECONDS", 5.0),
+        manual_clip_seconds=_float("MANUAL_CLIP_SECONDS", 5.0),
         video_dir=os.getenv("VIDEO_DIR", "./clips"),
     )

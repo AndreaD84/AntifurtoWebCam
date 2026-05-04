@@ -13,14 +13,14 @@ Motion detection + Telegram bot: arm/disarm from a group, receive ~10 s clips (3
    ```
 3. `pip install -r requirements.txt`
 4. Copy `.env.example` to `.env` and set `BOT_TOKEN` (from [@BotFather](https://t.me/BotFather)).
-5. Run `python main.py`. Add the bot to your private group; send `/chatid`, copy the id into `ALLOWED_CHAT_ID` in `.env`, restart.
+5. Run `python main.py`. Add the bot to your private group; put that group’s numeric id into `ALLOWED_CHAT_ID` in `.env` (groups are usually negative), restart.
 6. Use `/on`, `/off`, `/status` in the group.
 
 ## Telegram bot token (manual)
 
 1. Open [@BotFather](https://t.me/BotFather), create a bot with `/newbot`, copy the token into `.env` as `BOT_TOKEN=...`.
 2. Create a private group, add the bot, optionally make it admin.
-3. Use `/chatid` from the group to set `ALLOWED_CHAT_ID` (usually a negative number).
+3. Set `ALLOWED_CHAT_ID` to your group’s numeric id (usually a negative number). Obtain it with a method you trust (for example Telegram Desktop’s group details, or an external id bot), not from this project’s bot.
 
 ## Raspberry Pi 4
 

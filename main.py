@@ -19,11 +19,46 @@ logging.basicConfig(
 log = logging.getLogger("main")
 
 
+async def _finish_manual_clip(
+    settings: Settings,
+    app,
+    state: BotState,
+    cam: CameraProducer,
+    queue: asyncio.Queue,
+    frames: list,
+    fps: int,
+    size: tuple[int, int],
+    temp_cam: bool,
+) -> None:
+    try:
+        await _process_event(
+            settings,
+            app,
+            state,
+            frames,
+            fps,
+            size,
+            caption="Manual clip",
+        )
+    finally:
+        if temp_cam and not state.armed:
+            cam.stop()
+            try:
+                queue.put_nowait((time.monotonic(), None))
+            except asyncio.QueueFull:
+                try:
+                    queue.get_nowait()
+                except asyncio.QueueEmpty:
+                    pass
+                queue.put_nowait((time.monotonic(), None))
+
+
 async def consumer_loop(
     settings: Settings,
     queue: asyncio.Queue,
     state: BotState,
     app,
+    cam: CameraProducer,
 ) -> None:
     fps = settings.target_fps
     pre_n = max(1, int(settings.pre_motion_seconds * fps))
@@ -42,12 +77,42 @@ async def consumer_loop(
     while True:
         _ts, frame = await queue.get()
         if frame is None:
+            if state.manual_clip_collect > 0:
+                state.manual_clip_collect = 0
+                state.manual_clip_buffer.clear()
+                state.manual_clip_ok = False
+                state.manual_clip_done_event.set()
             recording = False
             pre_snapshot = []
             post_frames = []
             remaining_post = 0
             pre_buffer.clear()
             detector.reset()
+            continue
+
+        if state.manual_clip_collect > 0:
+            state.manual_clip_buffer.append(frame)
+            state.manual_clip_collect -= 1
+            if state.manual_clip_collect == 0:
+                clip_frames = list(state.manual_clip_buffer)
+                state.manual_clip_buffer.clear()
+                temp = state.manual_clip_temp_cam
+                state.manual_clip_temp_cam = False
+                state.manual_clip_ok = True
+                state.manual_clip_done_event.set()
+                asyncio.create_task(
+                    _finish_manual_clip(
+                        settings,
+                        app,
+                        state,
+                        cam,
+                        queue,
+                        clip_frames,
+                        fps,
+                        size,
+                        temp,
+                    )
+                )
             continue
 
         if not state.armed:
@@ -93,6 +158,7 @@ async def _process_event(
     frames: list,
     fps: int,
     size: tuple[int, int],
+    caption: str = "Motion detected",
 ) -> None:
     if state.allowed_chat_id == 0:
         log.warning("ALLOWED_CHAT_ID not configured; skipping send")
@@ -112,7 +178,7 @@ async def _process_event(
                 await app.bot.send_video(
                     chat_id=state.allowed_chat_id,
                     video=fh,
-                    caption="Motion detected",
+                    caption=caption,
                 )
         except Exception:
             log.exception("send_video failed, falling back to send_document")
@@ -120,7 +186,7 @@ async def _process_event(
                 await app.bot.send_document(
                     chat_id=state.allowed_chat_id,
                     document=fh,
-                    caption="Motion detected (video document)",
+                    caption=f"{caption} (video document)",
                 )
         try:
             os.remove(path)
@@ -167,15 +233,21 @@ async def main() -> None:
         allowed_chat_id=settings.allowed_chat_id,
         on_armed=on_armed,
         on_disarmed=on_disarmed,
+        manual_clip_seconds=settings.manual_clip_seconds,
+        target_fps=settings.target_fps,
     )
+    state.cam = cam
+    state.queue = queue
     app = build_application(settings.bot_token, state)
 
     await app.initialize()
     await app.start()
     await app.updater.start_polling(allowed_updates=["message"])
-    log.info("Started; camera is OFF until /on. Send /chatid in your group first.")
+    log.info("Started; camera is OFF until /on. Set ALLOWED_CHAT_ID in .env for your group.")
 
-    consumer = asyncio.create_task(consumer_loop(settings, queue, state, app))
+    consumer = asyncio.create_task(
+        consumer_loop(settings, queue, state, app, cam)
+    )
 
     try:
         await asyncio.Event().wait()
